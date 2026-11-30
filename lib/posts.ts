@@ -2,6 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
 import { marked } from 'marked';
+import { formatDate } from './format';
+
+export { formatDate };
 
 export type PostMeta = {
   slug: string;
@@ -15,6 +18,10 @@ export type PostMeta = {
 export type Post = PostMeta & { html: string };
 
 const contentDir = path.join(process.cwd(), 'content');
+
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
+).replace(/\/$/, '');
 
 function normalizeDate(value: unknown): string {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
@@ -60,8 +67,63 @@ export function getPost(slug: string): Post | null {
   return readPostFile(fileName);
 }
 
-export function formatDate(date: string): string {
-  const matched = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!matched) return date;
-  return `${matched[1]}年${Number(matched[2])}月${Number(matched[3])}日`;
+export function getAllTags(): { tag: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const post of getAllPosts()) {
+    for (const tag of post.tags) {
+      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }
+
+export function getPostsByTag(tag: string): PostMeta[] {
+  return getAllPosts().filter((post) => post.tags.includes(tag));
+}
+
+export function getPostNeighbors(slug: string): { prev: PostMeta | null; next: PostMeta | null } {
+  const posts = getAllPosts();
+  const index = posts.findIndex((post) => post.slug === slug);
+  if (index === -1) return { prev: null, next: null };
+  return {
+    prev: index > 0 ? posts[index - 1] : null,
+    next: index < posts.length - 1 ? posts[index + 1] : null
+  };
+}
+
+export type SearchItem = {
+  slug: string;
+  title: string;
+  date: string;
+  summary: string;
+  tags: string[];
+  text: string;
+};
+
+export function getSearchIndex(): SearchItem[] {
+  if (!fs.existsSync(contentDir)) return [];
+  return fs
+    .readdirSync(contentDir)
+    .filter((name) => name.endsWith('.md'))
+    .map((name) => {
+      const raw = fs.readFileSync(path.join(contentDir, name), 'utf8');
+      const { data, content } = matter(raw);
+      const text = content
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/[#>*_`\[\]()!]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return {
+        slug: name.replace(/\.md$/, ''),
+        title: String(data.title ?? ''),
+        date: normalizeDate(data.date),
+        summary: String(data.summary ?? ''),
+        tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
+        text
+      };
+    })
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+

@@ -40,11 +40,21 @@ app/               页面（App Router）
   page.tsx         首页
   posts/[slug]/    文章详情
   archive/         归档
+  tags/            标签页与标签聚合
+  search/          全文搜索（客户端，静态索引）
+  feed.xml         RSS 订阅
+  sitemap.ts       sitemap.xml
+  robots.ts        robots.txt
   about/           关于
 content/           Markdown 文章
 lib/posts.ts       读取与渲染文章
+lib/format.ts      日期格式化（可安全用于客户端组件）
 .github/workflows/ CI（npm ci + next build）
 ```
+
+## RSS 与站点地址
+
+RSS、sitemap 和 robots.txt 默认使用 `http://localhost:3000`。部署时在托管平台配置环境变量 `NEXT_PUBLIC_SITE_URL`（例如 `https://your-domain.com`），生成正确的绝对链接。
 
 ## CI
 

@@ -28,9 +28,9 @@ export default function HomePage() {
               {post.tags.length > 0 && (
                 <div className="tag-row">
                   {post.tags.map((tag) => (
-                    <span className="tag" key={tag}>
+                    <Link className="tag tag-link" href={`/tags/${tag}`} key={tag}>
                       {tag}
-                    </span>
+                    </Link>
                   ))}
                 </div>
               )}

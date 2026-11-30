@@ -22,7 +22,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <nav className="nav">
               <Link href="/">首页</Link>
               <Link href="/archive">归档</Link>
+              <Link href="/tags">标签</Link>
+              <Link href="/search">搜索</Link>
               <Link href="/about">关于</Link>
+              <a href="/feed.xml">RSS</a>
             </nav>
           </div>
         </header>
@@ -32,7 +35,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="site-footer">
           <div className="wrap footer-inner">
             <span>© {new Date().getFullYear()} Sam</span>
-            <span>用 Next.js 构建 · 部署在 Uppcoder</span>
+            <span>
+              <a href="/feed.xml">RSS 订阅</a> · 用 Next.js 构建 · 部署在 Uppcoder
+            </span>
           </div>
         </footer>
       </body>
