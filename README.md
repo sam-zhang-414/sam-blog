@@ -54,7 +54,9 @@ lib/format.ts      日期格式化（可安全用于客户端组件）
 
 ## RSS 与站点地址
 
-RSS、sitemap 和 robots.txt 默认使用 `http://localhost:3000`。部署时在托管平台配置环境变量 `NEXT_PUBLIC_SITE_URL`（例如 `https://your-domain.com`），生成正确的绝对链接。
+RSS、sitemap 和 robots.txt 的绝对地址来自 `NEXT_PUBLIC_SITE_URL`。生产环境由仓库里的 `.env.production` 提供（只放公开地址），换域名时改那个文件并重新部署即可；本地开发用 `.env.local` 覆盖成 `http://localhost:3000`。
+
+> 不要把站点地址写在托管平台容器里的 `.env.local`：平台重新部署是干净拉取，未跟踪文件会被清掉，链接会退回 `localhost`。
 
 ## CI
 
