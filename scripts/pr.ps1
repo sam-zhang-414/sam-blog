@@ -13,6 +13,7 @@ param(
   [Parameter(Mandatory = $true)][string]$Message,
   [string]$Branch = '',
   [string]$Base = 'main',
+  [string[]]$Path = @(),
   [switch]$NoOpen
 )
 
@@ -31,11 +32,22 @@ if ($current -ne $Branch) {
   if ($LASTEXITCODE -ne 0) { throw "创建分支 $Branch 失败（可能已存在），用 -Branch 指定别的名字" }
 }
 
-git add -A
+if ($Path.Count -gt 0) {
+  git add -- $Path
+} else {
+  git add -A
+}
 $staged = (git diff --cached --name-only).Trim()
 if (-not $staged) { throw '没有可提交的改动（工作区是干净的）' }
 
-Write-Host "提交 $($staged -split "`n" | Measure-Object | Select-Object -ExpandProperty Count) 个文件…" -ForegroundColor Yellow
+$fileList = $staged -split "`n"
+Write-Host "将提交 $($fileList.Count) 个文件：" -ForegroundColor Yellow
+$fileList | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkGray }
+$untracked = (git ls-files --others --exclude-standard).Trim()
+if ($untracked -and $Path.Count -eq 0) {
+  Write-Host '提醒：-Path 未指定时会把上面所有改动一起提交；只想提交部分文件请用 -Path a.txt,b.txt' -ForegroundColor DarkYellow
+}
+
 git commit -m $Message | Out-Null
 if ($LASTEXITCODE -ne 0) { throw '提交失败' }
 
