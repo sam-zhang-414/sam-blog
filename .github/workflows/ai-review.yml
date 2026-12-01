@@ -1,0 +1,61 @@
+name: AI Review
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: AI 代码审查 (GLM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 运行审查
+        id: review
+        continue-on-error: true
+        env:
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
+          ZHIPU_MODEL: ${{ vars.ZHIPU_MODEL || 'glm-4.6' }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: node scripts/ai-review.mjs --out review-report.md
+
+      - name: 评论到 PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -s review-report.md ]; then
+            gh pr comment "$PR" --body-file review-report.md
+          else
+            echo "::warning::没有生成审查报告"
+          fi
+
+      - name: 写入 Actions 摘要
+        if: always()
+        run: |
+          if [ -f review-report.md ]; then
+            cat review-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: 阻断门禁
+        if: steps.review.outputs.verdict == 'block'
+        run: |
+          echo "::error::AI 审查判定为 BLOCK，请先修掉 blocker 级问题再提交审批"
+          exit 1

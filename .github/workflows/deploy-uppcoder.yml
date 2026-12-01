@@ -1,0 +1,36 @@
+name: Deploy (Uppcoder)
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    name: 触发 Uppcoder 部署
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - name: 调用 Deploy Hook
+        env:
+          HOOK: ${{ secrets.UPPCODER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::未配置 UPPCODER_DEPLOY_HOOK，跳过自动部署。在仓库 Settings → Secrets and variables → Actions 添加后自动生效。"
+            exit 0
+          fi
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$HOOK" --max-time 90)
+          echo "deploy hook 返回 HTTP $code"
+          if [ "$code" -ge 400 ]; then
+            echo "::error::Uppcoder 部署 hook 返回 $code"
+            exit 1
+          fi
