@@ -9,7 +9,7 @@ Next.js App Router 的纯静态博客。文章是仓库里的 Markdown（`conten
 - 本地目录：`E:\sam-blog`
 - 远端：`git@github.com:sam-zhang-414/sam-blog.git`（默认分支 `main`）
 - Node：22（`npm run build` 必须在本机可复现）
-- 部署：Uppcoder，构建命令 `npm ci && npm run build`，启动 `npm start`
+- 部署：Uppcoder stack `sam-blog`，面板点 `Pull`（git pull + 重建 + 重启）。**没有 Deploy Hook**，Pull 前必须先在容器里清 `.next`，步骤见 README「部署到 Uppcoder」
 
 ## 2. 常用命令
 
@@ -18,7 +18,7 @@ npm run dev:hot        # 本地热更新，http://localhost:3000
 npm run build          # 生产构建（提交前必跑）
 .\scripts\review.ps1   # 本地 AI 审查，产出 review-report.md
 .\scripts\pr.ps1 -Message "feat: xxx"   # 建分支 → 提交 → 推送 → 打开 PR 页面
-.\scripts\deploy.ps1   # 手动触发一次 Uppcoder 部署（应急用）
+.\scripts\deploy.ps1 -DryRun   # 仅当平台提供 Deploy Hook 时可用；Uppcoder 当前没有，部署走面板 Pull
 ```
 
 ## 3. 改动规矩
@@ -39,21 +39,21 @@ npm run build          # 生产构建（提交前必跑）
    ↓  GitHub Actions 自动跑：CI 构建 + AI Review 评论到 PR
 审核（手机 GitHub App 或电脑网页点 Approve）
    ↓  合并到 main（Squash merge）
-部署（CI 成功后 Deploy 工作流调 Uppcoder hook）
+部署（合并后回 Uppcoder：容器里 `rm -rf .next` → 面板点 `Pull`）
 ```
 
 ### 手机审核怎么做（3 步）
 
 1. 手机装 GitHub App，登录 `sam-zhang-414`，通知里打开这个 PR。
 2. 看两处：**AI Review 的评论**（有没有 blocker）、**CI 是否绿**。
-3. 点 **Files changed → Review changes → Approve → Merge pull request**。合并后部署自动触发，构建结果在 Actions 的 `Deploy (Uppcoder)` 里看。
+3. 点 **Files changed → Review changes → Approve → Merge pull request**。合并后回 Uppcoder 清 `.next` 再点 `Pull`；Actions 里的 `Deploy (Uppcoder)` 显示「跳过」属正常。
 
 > 手机端只做"看结论 + 点批准"，不做代码修改。要改还是回电脑。
 
 ## 5. 密钥纪律
 
 - 密钥只放 `.env.local`（已忽略）或 GitHub → Settings → Secrets。
-- 需要的 Secret：`ZHIPU_API_KEY`（AI 审查）、`UPPCODER_DEPLOY_HOOK`（部署）。
+- 需要的 Secret：只有 `ZHIPU_API_KEY`（AI 审查）。部署不需要 Secret。
 - 任何密钥、token、hook 地址**不得**写进代码、README、commit message、PR 描述。
 
 ## 6. 别做的事

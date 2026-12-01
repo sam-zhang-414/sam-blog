@@ -54,7 +54,9 @@ lib/format.ts      日期格式化（可安全用于客户端组件）
 
 ## RSS 与站点地址
 
-RSS、sitemap 和 robots.txt 默认使用 `http://localhost:3000`。部署时在托管平台配置环境变量 `NEXT_PUBLIC_SITE_URL`（例如 `https://your-domain.com`），生成正确的绝对链接。
+RSS、sitemap 和 robots.txt 的绝对地址来自 `NEXT_PUBLIC_SITE_URL`。生产环境由仓库里的 `.env.production` 提供（只放公开地址），换域名时改那个文件并重新部署即可；本地开发用 `.env.local` 覆盖成 `http://localhost:3000`。
+
+> 不要把站点地址写在托管平台容器里的 `.env.local`：平台重新部署是干净拉取，未跟踪文件会被清掉，链接会退回 `localhost`。
 
 ## CI
 
@@ -62,26 +64,53 @@ RSS、sitemap 和 robots.txt 默认使用 `http://localhost:3000`。部署时在
 
 ## 部署到 Uppcoder
 
-1. 在 Uppcoder 打开 **Deploy an app**。
-2. 选 **Blank stack**，框架选 `Next.js`（或直接用 `Next.js` 模板）。
-3. Build 步骤填：
-   - Repository: `https://github.com/sam-zhang-414/sam-blog`（或 SSH 地址）
-   - Branch: `main`
-   - Build command: `npm ci && npm run build`
-   - Start command: `npm start`
-   - Node 版本：22（若面板有该选项）
-4. 环境变量：一般不需要；如平台注入 `PORT`，`next start` 会自动读取。
-5. 点 **Deploy**，拿到平台分配的域名后绑定自定义域名即可。
-6. 如果 Build 页有 **Auto deploy / Webhook**，打开它，之后 `git push` 即自动重建；没有就 push 后手动点 Redeploy。
+线上 stack：`sam-blog`（Next.js 组件）。部署方式是面板上 Next.js 卡片里的 **`Pull`** 按钮——它执行 `git pull` + 重新构建 + 重启。这个平台**没有 Deploy Hook，也不监听 push**，所有自动部署相关的配置（`UPPCODER_DEPLOY_HOOK`、`deploy-uppcoder.yml`）对它无效，可以忽略。
 
-> Uppcoder 的 Next.js 模板默认执行 `npm run dev`。本仓库把 `dev` 定义为 `next build && next start`，所以线上跑的是生产构建；本地热更新请用 `npm run dev:hot`。如果以后平台开放命令配置，直接改成 Build `npm ci && npm run build`、Start `npm start`。
+### 每次 Pull 之前：先清 `.next`
+
+平台是干净拉取，仓库文件会被重置，但容器里的 `.next` 和缓存会留下。免费配额只有 2 GB，`.next` 不清掉很容易在下一次构建时报 `ENOSPC: no space left on device`。
+
+打开 stack 页 → Next.js 卡片里的 **`Terminal`**（点该行右侧的 ↗ 图标），一条一条执行：
+
+```bash
+cd ~/app
+```
+
+```bash
+rm -rf .next
+```
+
+```bash
+df -h /        # 确认可用空间够几百 MB
+```
+
+然后回面板点 **`Pull`**，等构建完成（1～3 分钟），打开首页确认能访问。
+
+> 删掉 `.next` 后站点会短暂 500，属于正常现象，`Pull` 构建完自动恢复。
+
+### 站点绝对地址
+
+`NEXT_PUBLIC_SITE_URL` 由仓库里的 `.env.production` 提供（当前是 `https://uz4krxil-next-js-sam-blog.apps-1.websson.cloud`）。换域名时改这个文件一行，重新部署即可。
+
+**不要只写在容器里的 `.env.local`**：平台干净拉取会清掉未跟踪文件，变量丢失后 RSS / sitemap 会退回 `localhost:3000`。
+
+验证：浏览器打开 `/feed.xml`，`<link>` 应该是真实域名；`/robots.txt` 的 `Sitemap:` 同理。
+
+### 空间不够时的额外清理
+
+```bash
+rm -rf ~/.npm ~/.cache        # 通常能再回收 100～300 MB
+```
+
+- 不要在容器里手工 `npm install`，依赖变更走本地提交 + `Pull`
+- 配额长期不够就升 Launch 计划（€5/月，附带自定义域名）
 
 ## 发布流程
 
-```bash
-git add content/my-post.md
-git commit -m "post: my-post"
-git push
+```powershell
+.\scripts\review.ps1                              # 本地 AI 审查，先修掉 blocker
+.\scripts\pr.ps1 -Message "post: 新文章标题" -Path content/my-post.md
+# 手机上：GitHub App 看 AI 审查评论 + CI 绿灯 → Approve → Squash and merge
 ```
 
-CI 通过后，在 Uppcoder 重新部署（或等待自动部署）。
+合并后回 Uppcoder：清 `.next` → 点 `Pull`。
