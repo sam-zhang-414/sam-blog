@@ -14,3 +14,6 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 tsconfig.tsbuildinfo
+
+# AI 审查报告（本地生成，CI 里也是临时产物）
+review-report.md
