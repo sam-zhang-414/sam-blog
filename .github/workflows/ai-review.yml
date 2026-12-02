@@ -26,6 +26,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: 校验 .env.production 只含公开变量
+        run: node scripts/check-env-production.mjs
+
       - name: 运行审查
         id: review
         continue-on-error: true

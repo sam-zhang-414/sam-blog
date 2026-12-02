@@ -19,9 +19,13 @@ export type Post = PostMeta & { html: string };
 
 const contentDir = path.join(process.cwd(), 'content');
 
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
-).replace(/\/$/, '');
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+
+if (!siteUrl) {
+  throw new Error('缺少环境变量 NEXT_PUBLIC_SITE_URL：RSS / sitemap / robots 需要站点绝对地址，请在 .env.production 中配置');
+}
+
+export const SITE_URL = siteUrl.replace(/\/$/, '');
 
 function normalizeDate(value: unknown): string {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
