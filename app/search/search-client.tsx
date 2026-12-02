@@ -29,15 +29,20 @@ export default function SearchClient({ items }: { items: SearchItem[] }) {
 
   return (
     <div className="search">
-      <input
-        className="search-input"
-        type="search"
-        placeholder="输入关键词，例如：k8s、AI、Next.js…"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        autoFocus
-        aria-label="搜索文章"
-      />
+      <div className="search-field">
+        <span className="search-icon" aria-hidden="true">
+          ⌕
+        </span>
+        <input
+          className="search-input"
+          type="search"
+          placeholder="输入关键词，例如：k8s、AI、Next.js…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          autoFocus
+          aria-label="搜索文章"
+        />
+      </div>
 
       {query.trim() !== '' && (
         <p className="search-count">
