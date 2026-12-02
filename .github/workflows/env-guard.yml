@@ -1,0 +1,28 @@
+name: Env Guard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.env.production'
+      - 'scripts/check-env-production.mjs'
+      - '.github/workflows/env-guard.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.env.production'
+      - 'scripts/check-env-production.mjs'
+      - '.github/workflows/env-guard.yml'
+  workflow_dispatch:
+
+jobs:
+  guard:
+    name: 校验 .env.production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 只允许公开变量且站点地址合法
+        run: node scripts/check-env-production.mjs
