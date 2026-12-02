@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link className="brand" href="/">
               Sam<span>.</span>的博客
             </Link>
-            <nav className="nav">
+            <nav className="nav" aria-label="主导航">
               <Link href="/">首页</Link>
               <Link href="/archive">归档</Link>
               <Link href="/tags">标签</Link>
