@@ -29,7 +29,7 @@ export async function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>Sam 的博客</title>
+    <title>Sam Zhang 的博客</title>
     <link>${SITE_URL}</link>
     <description>记录工程实践、AI 工具链与一些不成熟的思考。</description>
     <language>zh-CN</language>
