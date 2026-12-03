@@ -95,12 +95,47 @@ if (-not $url) {
 # 6. 可选：等检查全绿后自动合并
 if ($Merge) {
   if (-not $gh) { throw '没有 gh，无法自动合并；请到网页点 Squash and merge' }
-  Write-Host "`n等 PR 检查跑完（Ctrl+C 可中止）…" -ForegroundColor Cyan
-  & $gh pr checks $Branch --watch
-  Write-Host '检查完成，开始合并…' -ForegroundColor Cyan
+
+  Write-Host "`n等 PR 检查上报并跑完（最长 15 分钟，Ctrl+C 可中止）…" -ForegroundColor Cyan
+  $deadline = (Get-Date).AddMinutes(15)
+  $checks = @()
+  while ((Get-Date) -lt $deadline) {
+    Start-Sleep -Seconds 10
+    $raw = & $gh pr view $Branch --json statusCheckRollup 2>$null
+    if ($LASTEXITCODE -ne 0) { continue }
+    try { $checks = @((($raw | ConvertFrom-Json).statusCheckRollup)) } catch { $checks = @() }
+    if ($checks.Count -eq 0) { continue }
+    $pending = @($checks | Where-Object { $_.status -and $_.status -ne 'COMPLETED' })
+    if ($pending.Count -eq 0) { break }
+  }
+
+  if ($checks.Count -eq 0) { throw '15 分钟内没有任何检查上报，PR 保留在远端，去网页看一下' }
+
+  $checks | ForEach-Object {
+    $mark = if ($_.conclusion) { "$($_.status)/$($_.conclusion)" } else { "$($_.state)" }
+    Write-Host ("  {0,-30} {1}" -f $_.name, $mark) -ForegroundColor DarkGray
+  }
+
+  $bad = @($checks | Where-Object {
+      $c = "$($_.conclusion)$($_.state)"
+      $c -and ($c -notmatch 'SUCCESS|NEUTRAL|SKIPPED')
+    })
+  if ($bad.Count -gt 0) {
+    throw ("检查没过，不合并：" + (($bad | ForEach-Object { $_.name }) -join '、') + "（PR 保留在远端）")
+  }
+
+  Write-Host '检查全绿，开始合并…' -ForegroundColor Cyan
   & $gh pr merge $Branch --squash --delete-branch
   if ($LASTEXITCODE -ne 0) { throw '自动合并失败，请到 PR 页面手动合并' }
-  Write-Host '已合并到 main，Cloudzyro 会在 1-2 分钟内自动构建上线。' -ForegroundColor Green
+
+  Write-Host '已合并。等 Cloudzyro 构建上线（约 1～2 分钟）…' -ForegroundColor Cyan
+  Start-Sleep -Seconds 100
+  try {
+    $r = Invoke-WebRequest -Uri 'https://samblog.cloudzyro.app/' -UseBasicParsing -TimeoutSec 30
+    Write-Host "线上验证：HTTP $($r.StatusCode)，$([math]::Round($r.RawContentLength/1KB)) KB" -ForegroundColor Green
+  } catch {
+    Write-Host "线上暂时没起来：$($_.Exception.Message)（去 Cloudzyro 的 Versions 看构建日志）" -ForegroundColor Yellow
+  }
 } else {
   Write-Host "`n下一步：PR 检查转绿后合并（网页点 Squash and merge，或加 -Merge 让本脚本自己合并）。" -ForegroundColor DarkGray
 }
