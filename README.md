@@ -10,7 +10,7 @@
 npm install
 npm run dev:hot    # 本地热更新开发，http://localhost:3000
 npm run build      # 生产构建
-npm run dev        # 生产模式（build + start；Uppcoder 等托管平台默认跑这个）
+npm run dev        # 生产模式（build + start；Cloudzyro 等托管平台默认跑这个）
 npm start          # 已有构建产物时的生产启动
 ```
 
@@ -58,59 +58,61 @@ RSS、sitemap 和 robots.txt 的绝对地址来自 `NEXT_PUBLIC_SITE_URL`。生�
 
 > 不要把站点地址写在托管平台容器里的 `.env.local`：平台重新部署是干净拉取，未跟踪文件会被清掉，链接会退回 `localhost`。
 
-## CI
+## CI（PR 门禁）
 
-推送到 `main` 会触发 GitHub Actions：`npm ci` → `npm run build`。构建失败会在 Actions 页标红，不会影响线上。
+开 PR 会触发三个 workflow，全绿才可以合：
 
-## 部署到 Uppcoder
+| workflow | 干什么 |
+| --- | --- |
+| `ci.yml` | `npm ci` → `npm run typecheck` → `npm run build` |
+| `ai-review.yml` | 调 GLM 审这次 diff，把结论评论到 PR |
+| `env-guard.yml` | 改到 `.env.production` 时校验里面只有公开变量 |
 
-线上 stack：`sam-blog`（Next.js 组件）。部署方式是面板上 Next.js 卡片里的 **`Pull`** 按钮——它执行 `git pull` + 重新构建 + 重启。这个平台**没有 Deploy Hook，也不监听 push**，所有自动部署相关的配置（`UPPCODER_DEPLOY_HOOK`、`deploy-uppcoder.yml`）对它无效，可以忽略。
+`main` 上不再重复跑 CI —— 门禁前移到 PR 阶段，main 只负责上线。
 
-### 每次 Pull 之前：先清 `.next`
+本地等价物：`.\scripts\ci.ps1`（typecheck + build，几十秒）。
 
-平台是干净拉取，仓库文件会被重置，但容器里的 `.next` 和缓存会留下。免费配额只有 2 GB，`.next` 不清掉很容易在下一次构建时报 `ENOSPC: no space left on device`。
+## 部署（Cloudzyro，全自动）
 
-打开 stack 页 → Next.js 卡片里的 **`Terminal`**（点该行右侧的 ↗ 图标），一条一条执行：
+线上站点：`samblog` → <https://samblog.cloudzyro.app>，Launch 计划（$0，512MB / 1 CPU，无持久磁盘，闲置 1 小时休眠，保留最近 5 个版本）。
 
-```bash
-cd ~/app
+仓库已经通过 GitHub App `Cloudzyro Orbit` 连上，**合并到 main 就自动构建上线**，约 1～2 分钟：
+
+```text
+merge to main  →  Cloudzyro 拉代码 + build  →  新版本 Live
 ```
 
-```bash
-rm -rf .next
-```
+没有 Deploy Hook，也不需要点面板 Pull。旧的 `UPPCODER_DEPLOY_HOOK`、`deploy-uppcoder.yml`、`scripts/deploy.ps1` 都已经删掉了。
 
-```bash
-df -h /        # 确认可用空间够几百 MB
-```
+### 上线相关的几个事实
 
-然后回面板点 **`Pull`**，等构建完成（1～3 分钟），打开首页确认能访问。
-
-> 删掉 `.next` 后站点会短暂 500，属于正常现象，`Pull` 构建完自动恢复。
+- **构建失败不影响线上**：旧版本继续服务，失败详情在 Versions 里那一条的日志里。
+- **版本与回滚**：`console.cloudzyro.com` → workspace `samblog` → site → `Versions`，最近 5 个版本随时可回滚。
+- **环境变量**：面板 `Environment` 里配 `NEXT_PUBLIC_SITE_URL`（Build and runtime）。仓库里的 `.env.production` 同名变量给本地和 CI 用，两边必须一致；改域名时两处一起改。
+- **搜索引擎**：新站默认 Hidden from search，要收录去 `Settings` 打开。
 
 ### 站点绝对地址
 
-`NEXT_PUBLIC_SITE_URL` 由仓库里的 `.env.production` 提供（当前是 `https://uz4krxil-next-js-sam-blog.apps-1.websson.cloud`）。换域名时改这个文件一行，重新部署即可。
-
-**不要只写在容器里的 `.env.local`**：平台干净拉取会清掉未跟踪文件，变量丢失后 RSS / sitemap 会退回 `localhost:3000`。
-
-验证：浏览器打开 `/feed.xml`，`<link>` 应该是真实域名；`/robots.txt` 的 `Sitemap:` 同理。
-
-### 空间不够时的额外清理
-
-```bash
-rm -rf ~/.npm ~/.cache        # 通常能再回收 100～300 MB
-```
-
-- 不要在容器里手工 `npm install`，依赖变更走本地提交 + `Pull`
-- 配额长期不够就升 Launch 计划（€5/月，附带自定义域名）
+`NEXT_PUBLIC_SITE_URL` 由 `.env.production` 提供（当前 `https://samblog.cloudzyro.app`）。验证：打开 `/feed.xml`，`<link>` 应该是真实域名；`/robots.txt` 的 `Sitemap:` 同理。
 
 ## 发布流程
 
 ```powershell
-.\scripts\review.ps1                              # 本地 AI 审查，先修掉 blocker
-.\scripts\pr.ps1 -Message "post: 新文章标题" -Path content/my-post.md
-# 手机上：GitHub App 看 AI 审查评论 + CI 绿灯 → Approve → Squash and merge
+# 一条命令：本地 CI → 建分支 → 提交 → 推送 → 建 PR
+.\scripts\ship.ps1 "post: 新文章标题"
+
+# 连检查和合并也交给它：全绿后自动 squash 合并，合并后 Cloudzyro 自动上线
+.\scripts\ship.ps1 "fix: 修个 bug" -Merge
 ```
 
-合并后回 Uppcoder：清 `.next` → 点 `Pull`。
+没有 gh 时的退路（推送完打开建 PR 页面，手动点）：
+
+```powershell
+.\scripts\pr.ps1 -Message "post: 新文章标题" -Path content/my-post.md
+```
+
+## 本机工具
+
+- `gh` CLI：`F:\AI\gh\bin`（已加进 PATH）。`gh pr list` / `gh pr checks` / `gh pr merge` / `gh run list` 直接用。
+- 登录态存在 Windows 凭据管理器里；换账号用 `gh auth login`。
+
