@@ -51,10 +51,10 @@
   --gutter: 24px;
 
   /* 字体 */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-  --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Noto Serif SC',
-    'Source Han Serif SC', 'Songti SC', Georgia, serif;
+  --font-sans: 'Microsoft YaHei', '微软雅黑', 'PingFang SC', 'Hiragino Sans GB',
+    'Noto Sans SC', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Microsoft YaHei', '微软雅黑', 'PingFang SC', 'Hiragino Sans GB',
+    'Noto Sans SC', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', 'Cascadia Code',
     'Roboto Mono', Consolas, 'Noto Sans Mono CJK SC', monospace;
 
