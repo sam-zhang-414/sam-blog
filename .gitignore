@@ -18,3 +18,6 @@ tsconfig.tsbuildinfo
 
 # AI 审查报告（本地生成，CI 里也是临时产物）
 review-report.md
+
+# 本地启动脚本（写死了本机路径，不进仓库）
+启动博客.bat
