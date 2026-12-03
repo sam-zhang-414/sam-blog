@@ -1,19 +1,22 @@
 name: CI
 
+# 只做 PR 阶段的质量门禁。
+# main 分支的构建与发布交给 Cloudzyro（push 即自动部署），这里不再重复 build。
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Next.js build (Node 22)
+  check:
+    name: Typecheck + Build (Node 22)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +28,9 @@ jobs:
 
       - name: Install
         run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
 
       - name: Build
         run: npm run build

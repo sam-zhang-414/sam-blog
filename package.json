@@ -6,6 +6,7 @@
     "dev": "next build && next start",
     "dev:hot": "next dev",
     "build": "next build",
+    "typecheck": "tsc --noEmit",
     "start": "next start"
   },
   "engines": {
