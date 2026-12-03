@@ -4,8 +4,8 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Sam Zhang 的博客',
-    template: '%s · Sam Zhang 的博客'
+    default: 'Sam 的博客',
+    template: '%s · Sam 的博客'
   },
   description: '记录工程实践、AI 工具链与一些不成熟的思考。'
 };
@@ -17,7 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="site-header">
           <div className="wrap header-inner">
             <Link className="brand" href="/">
-              Sam Zhang 的博客
+              Sam 的博客
             </Link>
             <nav className="nav" aria-label="主导航">
               <Link href="/">首页</Link>
