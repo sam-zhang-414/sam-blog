@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { newTabLink } from '@/lib/links';
 import { formatDate } from '@/lib/format';
 import type { SearchItem } from '@/lib/posts';
 
@@ -56,7 +57,7 @@ export default function SearchClient({ items }: { items: SearchItem[] }) {
             <div className="post-date">{formatDate(item.date)}</div>
             <div>
               <h2>
-                <Link href={`/posts/${item.slug}`}>{item.title}</Link>
+                <Link href={`/posts/${item.slug}`} {...newTabLink}>{item.title}</Link>
               </h2>
               <p>{item.summary}</p>
             </div>

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
-import { marked } from 'marked';
+import { marked, type Tokens } from 'marked';
 import { formatDate } from './format';
 
 export { formatDate };
@@ -27,6 +27,27 @@ if (!siteUrl) {
 
 export const SITE_URL = siteUrl.replace(/\/$/, '');
 
+/** 属性值转义，避免文章里的链接文本带引号时破坏 HTML 结构 */
+function escapeAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * 正文 Markdown 渲染器：所有 <a> 一律带 target="_blank" + rel="noopener noreferrer"。
+ * 站内相对链接与站外绝对链接统一处理，文章里不用手写 target。
+ */
+const markedRenderer = new marked.Renderer();
+
+markedRenderer.link = function (this: InstanceType<typeof marked.Renderer>, token: Tokens.Link): string {
+  const text = this.parser ? this.parser.parseInline(token.tokens) : token.text;
+  const titleAttr = token.title ? ` title="${escapeAttr(token.title)}"` : '';
+  return `<a href="${escapeAttr(token.href)}"${titleAttr} target="_blank" rel="noopener noreferrer">${text}</a>`;
+};
+
 function normalizeDate(value: unknown): string {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   const text = String(value ?? '');
@@ -48,7 +69,7 @@ function readPostFile(fileName: string): Post {
     summary: String(data.summary ?? ''),
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     minutes,
-    html: marked.parse(content, { async: false }) as string
+    html: marked.parse(content, { async: false, renderer: markedRenderer }) as string
   };
 }
 

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { newTabLink } from '@/lib/links';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -16,16 +17,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header className="site-header">
           <div className="wrap header-inner">
-            <Link className="brand" href="/">
+            <Link className="brand" href="/" {...newTabLink}>
               Sam 的博客
             </Link>
             <nav className="nav" aria-label="主导航">
-              <Link href="/">首页</Link>
-              <Link href="/archive">归档</Link>
-              <Link href="/tags">标签</Link>
-              <Link href="/search">搜索</Link>
-              <Link href="/about">关于</Link>
-              <a href="/feed.xml">RSS</a>
+              <Link href="/" {...newTabLink}>首页</Link>
+              <Link href="/archive" {...newTabLink}>归档</Link>
+              <Link href="/tags" {...newTabLink}>标签</Link>
+              <Link href="/search" {...newTabLink}>搜索</Link>
+              <Link href="/about" {...newTabLink}>关于</Link>
+              <a href="/feed.xml" {...newTabLink}>RSS</a>
             </nav>
           </div>
         </header>
@@ -36,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="wrap footer-inner">
             <span>© {new Date().getFullYear()} Sam</span>
             <span>
-              <a href="/feed.xml">RSS 订阅</a> · 用 Next.js 构建 · 部署在 Uppcoder
+              <a href="/feed.xml" {...newTabLink}>RSS 订阅</a> · 用 Next.js 构建 · 部署在 Uppcoder
             </span>
           </div>
         </footer>

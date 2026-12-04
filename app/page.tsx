@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { newTabLink } from '@/lib/links';
 import { formatDate, getAllPosts, getAllTags } from '@/lib/posts';
 
 export default function HomePage() {
@@ -35,13 +36,13 @@ export default function HomePage() {
             <div className="post-date">{formatDate(post.date)}</div>
             <div>
               <h2>
-                <Link href={`/posts/${post.slug}`}>{post.title}</Link>
+                <Link href={`/posts/${post.slug}`} {...newTabLink}>{post.title}</Link>
               </h2>
               <p>{post.summary}</p>
               {post.tags.length > 0 && (
                 <div className="tag-row">
                   {post.tags.map((tag) => (
-                    <Link className="tag tag-link" href={`/tags/${tag}`} key={tag}>
+                    <Link className="tag tag-link" href={`/tags/${tag}`} key={tag} {...newTabLink}>
                       {tag}
                     </Link>
                   ))}

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { newTabLink } from '@/lib/links';
 import { formatDate, getAllPosts, getPost, getPostNeighbors } from '@/lib/posts';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -37,7 +38,7 @@ export default async function PostPage({ params }: Params) {
         {post.tags.length > 0 && (
           <div className="tag-row">
             {post.tags.map((tag) => (
-              <Link className="tag tag-link" href={`/tags/${tag}`} key={tag}>
+              <Link className="tag tag-link" href={`/tags/${tag}`} key={tag} {...newTabLink}>
                 {tag}
               </Link>
             ))}
@@ -49,7 +50,7 @@ export default async function PostPage({ params }: Params) {
 
       <nav className="post-neighbor" aria-label="相邻文章">
         {prev ? (
-          <Link className="neighbor prev" href={`/posts/${prev.slug}`}>
+          <Link className="neighbor prev" href={`/posts/${prev.slug}`} {...newTabLink}>
             <span className="neighbor-label">← 上一篇</span>
             <span className="neighbor-title">{prev.title}</span>
           </Link>
@@ -57,7 +58,7 @@ export default async function PostPage({ params }: Params) {
           <span />
         )}
         {next ? (
-          <Link className="neighbor next" href={`/posts/${next.slug}`}>
+          <Link className="neighbor next" href={`/posts/${next.slug}`} {...newTabLink}>
             <span className="neighbor-label">下一篇 →</span>
             <span className="neighbor-title">{next.title}</span>
           </Link>
@@ -66,7 +67,7 @@ export default async function PostPage({ params }: Params) {
         )}
       </nav>
 
-      <Link className="back-link" href="/">
+      <Link className="back-link" href="/" {...newTabLink}>
         ← 返回首页
       </Link>
     </article>

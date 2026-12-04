@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { newTabLink } from '@/lib/links';
 import { formatDate, getAllPosts } from '@/lib/posts';
 
 export const metadata = {
@@ -25,7 +26,7 @@ export default function ArchivePage() {
                   <div className="post-date">{formatDate(post.date)}</div>
                   <div>
                     <h2>
-                      <Link href={`/posts/${post.slug}`}>{post.title}</Link>
+                      <Link href={`/posts/${post.slug}`} {...newTabLink}>{post.title}</Link>
                     </h2>
                     <p>{post.summary}</p>
                   </div>

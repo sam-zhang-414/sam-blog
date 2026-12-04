@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { newTabLink } from '@/lib/links';
 import { formatDate, getAllPosts, getPostsByTag } from '@/lib/posts';
 
 type Params = { params: Promise<{ tag: string }> };
@@ -34,7 +35,7 @@ export default async function TagPage({ params }: Params) {
             <div className="post-date">{formatDate(post.date)}</div>
             <div>
               <h2>
-                <Link href={`/posts/${post.slug}`}>{post.title}</Link>
+                <Link href={`/posts/${post.slug}`} {...newTabLink}>{post.title}</Link>
               </h2>
               <p>{post.summary}</p>
             </div>
@@ -42,7 +43,7 @@ export default async function TagPage({ params }: Params) {
         ))}
       </div>
 
-      <Link className="back-link" href="/tags">
+      <Link className="back-link" href="/tags" {...newTabLink}>
         ← 全部标签
       </Link>
     </>
