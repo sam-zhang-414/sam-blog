@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { newTabLink } from '@/lib/links';
 import { getAllTags } from '@/lib/posts';
 
 export const metadata = {
@@ -15,7 +16,7 @@ export default function TagsPage() {
 
       <div className="tag-cloud">
         {tags.map(({ tag, count }) => (
-          <Link className="tag tag-link" href={`/tags/${tag}`} key={tag}>
+          <Link className="tag tag-link" href={`/tags/${tag}`} key={tag} {...newTabLink}>
             {tag} <span className="tag-count">{count}</span>
           </Link>
         ))}
