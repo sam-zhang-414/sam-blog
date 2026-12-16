@@ -49,12 +49,12 @@ app/               页面（App Router）
 content/           Markdown 文章
 lib/posts.ts       读取与渲染文章
 lib/format.ts      日期格式化（可安全用于客户端组件）
-.github/workflows/ CI（npm ci + next build）
+.github/workflows/ CI 门禁 + Deploy 部署
 ```
 
 ## RSS 与站点地址
 
-RSS、sitemap 和 robots.txt 的绝对地址来自 `NEXT_PUBLIC_SITE_URL`。生产环境由仓库里的 `.env.production` 提供（只放公开地址），换域名时改那个文件并重新部署即可；本地开发用 `.env.local` 覆盖成 `http://localhost:3000`。
+RSS、sitemap 和 robots.txt 的绝对地址来自 `NEXT_PUBLIC_SITE_URL`。本地开发用 `.env.local` 覆盖成 `http://localhost:3000`；PR 的 CI 用仓库里的 `.env.production`；部署到腾讯云时，`Deploy` 工作流用仓库变量 `SITE_URL`（当前 `http://43.143.16.193`）覆盖它。换域名时改 `SITE_URL` 并重跑 Deploy（`.env.production` 与服务器上的 `.env.production` 也一并改）。
 
 > 不要把站点地址写在托管平台容器里的 `.env.local`：平台重新部署是干净拉取，未跟踪文件会被清掉，链接会退回 `localhost`。
 
@@ -72,28 +72,27 @@ RSS、sitemap 和 robots.txt 的绝对地址来自 `NEXT_PUBLIC_SITE_URL`。生�
 
 本地等价物：`.\scripts\ci.ps1`（typecheck + build，几十秒）。
 
-## 部署（Cloudzyro，全自动）
+## 部署（腾讯云服务器，全自动）
 
-线上站点：`samblog` → <https://samblog.cloudzyro.app>，Launch 计划（$0，512MB / 1 CPU，无持久磁盘，闲置 1 小时休眠，保留最近 5 个版本）。
+线上站点：<http://43.143.16.193>。腾讯云轻量应用服务器，Ubuntu 24.04，2核2G / 40G，试用机（2027-01-16 到期）。
 
-仓库已经通过 GitHub App `Cloudzyro Orbit` 连上，**合并到 main 就自动构建上线**，约 1～2 分钟：
+合并到 main 后，GitHub Actions 的 `Deploy` 工作流（`.github/workflows/deploy.yml`）自动上线，约 1 分钟：
 
 ```text
-merge to main  →  Cloudzyro 拉代码 + build  →  新版本 Live
+merge to main  →  Deploy workflow：npm ci + typecheck + build
+               →  rsync 上传到 /opt/sam-blog（保留服务器上的 node_modules 与 .env.production）
+               →  npm ci --omit=dev + systemctl restart sam-blog
+               →  验证首页 200 与 /feed.xml 的 <link>
 ```
-
-没有 Deploy Hook，也不需要点面板 Pull。旧的 `UPPCODER_DEPLOY_HOOK`、`deploy-uppcoder.yml`、`scripts/deploy.ps1` 都已经删掉了。
 
 ### 上线相关的几个事实
 
-- **构建失败不影响线上**：旧版本继续服务，失败详情在 Versions 里那一条的日志里。
-- **版本与回滚**：`console.cloudzyro.com` → workspace `samblog` → site → `Versions`，最近 5 个版本随时可回滚。
-- **环境变量**：面板 `Environment` 里配 `NEXT_PUBLIC_SITE_URL`（Build and runtime）。仓库里的 `.env.production` 同名变量给本地和 CI 用，两边必须一致；改域名时两处一起改。
-- **搜索引擎**：新站默认 Hidden from search，要收录去 `Settings` 打开。
-
-### 站点绝对地址
-
-`NEXT_PUBLIC_SITE_URL` 由 `.env.production` 提供（当前 `https://samblog.cloudzyro.app`）。验证：打开 `/feed.xml`，`<link>` 应该是真实域名；`/robots.txt` 的 `Sitemap:` 同理。
+- **服务器**：`ubuntu@43.143.16.193`，站点目录 `/opt/sam-blog`，systemd 服务 `sam-blog`（开机自启、异常自动重启），监听 80 端口；控制台防火墙已放行 TCP 22 / 80 / 443。
+- **登录**：控制台密钥 `sam_pc`（对应本机 `~/.ssh/id_ed25519`）；GitHub Actions 用专用部署密钥（secret `DEPLOY_SSH_KEY`，私钥只在 GitHub，不在仓库里）。
+- **看部署**：`gh run list --workflow deploy.yml`、`gh run view <id> --log-failed`；服务器日志：`ssh ubuntu@43.143.16.193 journalctl -u sam-blog -n 100`。
+- **构建失败不影响线上**：Deploy 在 build / 上传 / 重启任一步失败即中止，旧版本继续服务。
+- **版本**：`ssh ubuntu@43.143.16.193 cat /opt/sam-blog/.next/BUILD_ID`。
+- **旧站**：Cloudzyro 的 GitHub App 还连着仓库，合并后 <https://samblog.cloudzyro.app> 也会继续构建，验收以腾讯云 IP 为准。
 
 ## 发布流程
 
@@ -101,7 +100,7 @@ merge to main  →  Cloudzyro 拉代码 + build  →  新版本 Live
 # 一条命令：本地 CI → 建分支 → 提交 → 推送 → 建 PR
 .\scripts\ship.ps1 "post: 新文章标题"
 
-# 连检查和合并也交给它：全绿后自动 squash 合并，合并后 Cloudzyro 自动上线
+# 连检查和合并也交给它：全绿后自动 squash 合并，合并后 Deploy 工作流自动上线并验证
 .\scripts\ship.ps1 "fix: 修个 bug" -Merge
 ```
 

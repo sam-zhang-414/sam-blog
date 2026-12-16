@@ -1,7 +1,7 @@
 name: CI
 
 # 只做 PR 阶段的质量门禁。
-# main 分支的构建与发布交给 Cloudzyro（push 即自动部署），这里不再重复 build。
+# main 分支的构建与部署交给 deploy.yml（push 即自动部署到腾讯云服务器），这里不再重复 build。
 on:
   pull_request:
     branches: [main]
