@@ -4,7 +4,8 @@
 
 .DESCRIPTION
   这是给人和 AI Agent（Marvis / Claude Code 等）共用的主入口。
-  合并到 main 之后 Cloudzyro 会自动构建新版本上线，不需要再点任何面板。
+  合并到 main 之后 GitHub Actions 的 Deploy 工作流会自动构建并部署到腾讯云服务器（43.143.16.193），
+  不需要再点任何面板。
 
 .EXAMPLE
   .\scripts\ship.ps1 "fix: RSS 日期格式"
@@ -128,13 +129,33 @@ if ($Merge) {
   & $gh pr merge $Branch --squash --delete-branch
   if ($LASTEXITCODE -ne 0) { throw '自动合并失败，请到 PR 页面手动合并' }
 
-  Write-Host '已合并。等 Cloudzyro 构建上线（约 1～2 分钟）…' -ForegroundColor Cyan
-  Start-Sleep -Seconds 100
+  Write-Host '已合并。等 GitHub Actions 部署到腾讯云（43.143.16.193）…' -ForegroundColor Cyan
+  git fetch origin main -q | Out-Null
+  $sha = (git rev-parse origin/main).Trim()
+  $runId = ''
+  $deadline = (Get-Date).AddMinutes(5)
+  while ((Get-Date) -lt $deadline -and -not $runId) {
+    Start-Sleep -Seconds 5
+    $raw = & $gh run list --workflow deploy.yml --branch main --limit 5 --json databaseId,headSha 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $raw) { continue }
+    try { $runs = @($raw | ConvertFrom-Json) } catch { continue }
+    $hit = $runs | Where-Object { $_.headSha -eq $sha } | Select-Object -First 1
+    if ($hit) { $runId = $hit.databaseId }
+  }
+  if (-not $runId) { throw '没等到 Deploy 工作流启动，去 Actions 页面看一下' }
+
+  Write-Host "Deploy 已启动（run $runId），等它跑完…" -ForegroundColor Cyan
+  & $gh run watch $runId --exit-status --interval 5 | Out-Host
+  if ($LASTEXITCODE -ne 0) {
+    & $gh run view $runId --log-failed 2>&1 | Select-Object -Last 30 | Out-Host
+    throw 'Deploy 工作流失败，线上还是旧版本（看上面的日志）'
+  }
+
   try {
-    $r = Invoke-WebRequest -Uri 'https://samblog.cloudzyro.app/' -UseBasicParsing -TimeoutSec 30
+    $r = Invoke-WebRequest -Uri 'http://43.143.16.193/' -UseBasicParsing -TimeoutSec 30
     Write-Host "线上验证：HTTP $($r.StatusCode)，$([math]::Round($r.RawContentLength/1KB)) KB" -ForegroundColor Green
   } catch {
-    Write-Host "线上暂时没起来：$($_.Exception.Message)（去 Cloudzyro 的 Versions 看构建日志）" -ForegroundColor Yellow
+    Write-Host "线上暂时没起来：$($_.Exception.Message)（ssh ubuntu@43.143.16.193 journalctl -u sam-blog -n 100 看日志）" -ForegroundColor Yellow
   }
 } else {
   Write-Host "`n下一步：PR 检查转绿后合并（网页点 Squash and merge，或加 -Merge 让本脚本自己合并）。" -ForegroundColor DarkGray

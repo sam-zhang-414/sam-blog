@@ -9,7 +9,7 @@ Next.js App Router 的纯静态博客。文章是仓库里的 Markdown（`conten
 - 本地目录：`E:\sam-blog`
 - 远端：`git@github.com:sam-zhang-414/sam-blog.git`（默认分支 `main`）
 - Node：22（`npm run build` 必须在本机可复现）
-- 部署：Cloudzyro 站点 `samblog` → <https://samblog.cloudzyro.app>（Launch 计划，免费）。仓库已连 GitHub App `Cloudzyro Orbit`，**合并到 main 就自动构建上线**，约 1～2 分钟。没有 Deploy Hook，也不要手动部署/上传 zip
+- 部署：腾讯云轻量应用服务器 Ubuntu 24.04（`ubuntu@43.143.16.193`，站点目录 `/opt/sam-blog`，systemd 服务 `sam-blog`，监听 80）→ <http://43.143.16.193>。**合并到 main 后 GitHub Actions 的 `Deploy` 工作流自动构建、rsync 上传并重启服务**，约 1 分钟。旧站 <https://samblog.cloudzyro.app> 的 GitHub App 还连着，合并后也会构建，但验收以腾讯云 IP 为准；不要手动上传/改服务器文件
 
 ## 2. 常用命令
 
@@ -21,6 +21,7 @@ npm run build          # 生产构建（提交前必跑）
 .\scripts\ship.ps1 "fix: xxx" -Merge    # 再加上：等检查全绿 → 自动合并（合并即上线）
 .\scripts\pr.ps1 -Message "feat: xxx"   # 没有 gh 时的退路：推送后打开建 PR 页面
 gh pr list / gh pr checks / gh run list  # gh CLI 在 F:\AI\gh\bin，已加 PATH
+gh run list --workflow deploy.yml        # 看部署记录；gh run view <id> --log-failed 看失败日志
 ```
 
 ## 3. 改动规矩
@@ -41,8 +42,8 @@ gh pr list / gh pr checks / gh run list  # gh CLI 在 F:\AI\gh\bin，已加 PATH
    ↓  GitHub Actions 自动跑：CI（typecheck + build）+ AI Review 评论 + Env Guard
 审核（手机 GitHub App / 网页点 Approve，或 gh pr merge）
    ↓  合并到 main（Squash merge）
-部署（Cloudzyro 自动构建上线，1～2 分钟，无需任何手动操作）
-   ↓  验证：https://samblog.cloudzyro.app 与 /feed.xml
+部署（GitHub Actions `Deploy` 工作流自动 build → rsync 到 /opt/sam-blog → 重启 sam-blog，约 1 分钟）
+   ↓  验证：http://43.143.16.193 与 /feed.xml（<link> 应为 http://43.143.16.193）
 ```
 
 ### 全自动模式（一条命令）
@@ -51,7 +52,7 @@ gh pr list / gh pr checks / gh run list  # gh CLI 在 F:\AI\gh\bin，已加 PATH
 .\scripts\ship.ps1 "fix: xxx" -Merge
 ```
 
-本地 CI → 建分支 → 提交 → 推送 → `gh pr create` → `gh pr checks --watch` → `gh pr merge --squash` → Cloudzyro 上线。中间不点网页。
+本地 CI → 建分支 → 提交 → 推送 → `gh pr create` → `gh pr checks --watch` → `gh pr merge --squash` → 等 Deploy 工作流跑完 → 验证 http://43.143.16.193。中间不点网页。
 
 ### 手机审核怎么做（3 步）
 
@@ -64,7 +65,7 @@ gh pr list / gh pr checks / gh run list  # gh CLI 在 F:\AI\gh\bin，已加 PATH
 ## 5. 密钥纪律
 
 - 密钥只放 `.env.local`（已忽略）或 GitHub → Settings → Secrets。
-- 需要的 Secret：只有 `ZHIPU_API_KEY`（AI 审查）。部署不需要 Secret。
+- 需要的 Secret：`ZHIPU_API_KEY`（AI 审查）、`DEPLOY_SSH_KEY`（Deploy 工作流登录腾讯云服务器的 SSH 私钥，对应服务器 `ubuntu` 用户的 authorized_keys）；Variable：`SITE_URL`（当前 `http://43.143.16.193`，Deploy 构建时用它覆盖 `NEXT_PUBLIC_SITE_URL`）。
 - 任何密钥、token、hook 地址**不得**写进代码、README、commit message、PR 描述。
 
 ## 6. 别做的事
