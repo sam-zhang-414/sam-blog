@@ -9,7 +9,7 @@ Next.js App Router 的纯静态博客。文章是仓库里的 Markdown（`conten
 - 本地目录：`E:\sam-blog`
 - 远端：`git@github.com:sam-zhang-414/sam-blog.git`（默认分支 `main`）
 - Node：22（`npm run build` 必须在本机可复现）
-- 部署：腾讯云轻量应用服务器 Ubuntu 24.04（`ubuntu@43.143.16.193`，站点目录 `/opt/sam-blog`，systemd 服务 `sam-blog`，监听 80）→ <http://43.143.16.193>。**合并到 main 后 GitHub Actions 的 `Deploy` 工作流自动 rsync 源码到服务器、在服务器上 build 并重启服务**，约 2 分钟。旧站 <https://samblog.cloudzyro.app> 的 GitHub App 还连着，合并后也会构建，但验收以腾讯云 IP 为准；不要手动上传/改服务器文件
+- 部署：腾讯云轻量应用服务器 Ubuntu 24.04（`ubuntu@43.143.16.193`，站点目录 `/opt/sam-blog`，systemd 服务 `sam-blog`，监听 80）→ <http://43.143.16.193>。**合并到 main 后 GitHub Actions 的 `Deploy` 工作流自动 rsync 源码到服务器、在服务器上 build 并重启服务**，约 2 分钟。本机 Jenkins 的 `sam-blog-deploy` job 也每 5 分钟轮询 main，会做同样的云端部署（外加本机 Docker 3000 端口部署），两条通道互为备份。旧站 <https://samblog.cloudzyro.app> 的 GitHub App 还连着，合并后也会构建，但验收以腾讯云 IP 为准；不要手动上传/改服务器文件
 
 ## 2. 常用命令
 
@@ -66,6 +66,7 @@ gh run list --workflow deploy.yml        # 看部署记录；gh run view <id> --
 
 - 密钥只放 `.env.local`（已忽略）或 GitHub → Settings → Secrets。
 - 需要的 Secret：`ZHIPU_API_KEY`（AI 审查）、`DEPLOY_SSH_KEY`（Deploy 工作流登录腾讯云服务器的 SSH 私钥，对应服务器 `ubuntu` 用户的 authorized_keys）；Variable：`SITE_URL`（当前 `http://43.143.16.193`，Deploy 构建时用它覆盖 `NEXT_PUBLIC_SITE_URL`）。
+- 本机 Jenkins 的云端部署用 Jenkins 凭据 `sam-cloud-ssh`（SSH 用户名+私钥，同样对应服务器 `ubuntu` 用户），流水线定义在仓库外 `F:\Jenkins\home\ci\sam-blog-deploy.groovy`。
 - 任何密钥、token、hook 地址**不得**写进代码、README、commit message、PR 描述。
 
 ## 6. 别做的事

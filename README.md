@@ -87,10 +87,12 @@ merge to main  →  Deploy workflow：npm ci + typecheck + build（质量门禁�
 
 > runner 在境外，到腾讯云上海的上传带宽很小（几十 KB/s），所以不在 runner 上传构建产物，只传源码、在服务器上构建。
 
+本机 Jenkins（Docker 容器 `jenkins`，<http://localhost:8080>，job `sam-blog-deploy`）是并行的第二条自动部署通道：每 5 分钟轮询 main，流程为「拉取 main → Docker 镜像 → 部署本机 3000 端口 → 冒烟验证 → rsync 源码到 /opt/sam-blog → 服务器上 npm ci + build + systemctl restart sam-blog → 冒烟验证（云端）」。流水线脚本在仓库外 `F:\Jenkins\home\ci\sam-blog-deploy.groovy`，云端 SSH 凭据是 Jenkins 里的 `sam-cloud-ssh`（用户名 `ubuntu` + 专用部署密钥）。
+
 ### 上线相关的几个事实
 
 - **服务器**：`ubuntu@43.143.16.193`，站点目录 `/opt/sam-blog`，systemd 服务 `sam-blog`（开机自启、异常自动重启），监听 80 端口；控制台防火墙已放行 TCP 22 / 80 / 443。
-- **登录**：控制台密钥 `sam_pc`（对应本机 `~/.ssh/id_ed25519`）；GitHub Actions 用专用部署密钥（secret `DEPLOY_SSH_KEY`，私钥只在 GitHub，不在仓库里）。
+- **登录**：控制台密钥 `sam_pc`（对应本机 `~/.ssh/id_ed25519`）；GitHub Actions 用专用部署密钥（secret `DEPLOY_SSH_KEY`，私钥只在 GitHub，不在仓库里）；本机 Jenkins 有独立的 SSH 凭据 `sam-cloud-ssh`（用户名 `ubuntu` + 专用私钥，私钥只在 Jenkins 凭据库）。
 - **看部署**：`gh run list --workflow deploy.yml`、`gh run view <id> --log-failed`；服务器日志：`ssh ubuntu@43.143.16.193 journalctl -u sam-blog -n 100`。
 - **构建失败不影响线上**：Deploy 在 build / 上传 / 重启任一步失败即中止，旧版本继续服务。
 - **版本**：`ssh ubuntu@43.143.16.193 cat /opt/sam-blog/.next/BUILD_ID`。
