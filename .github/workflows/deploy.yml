@@ -2,6 +2,8 @@ name: Deploy
 
 # 合并到 main 后自动构建并部署到腾讯云轻量服务器（43.143.16.193）。
 # PR 阶段的质量门禁见 ci.yml / ai-review.yml / env-guard.yml；这里只负责上线。
+# 说明：runner（GitHub 境外节点）到腾讯云上海的上传带宽很小，所以只传几百 KB 的源码，
+#       生产构建在服务器上完成（npm ci + next build，约 1 分钟）。
 on:
   push:
     branches: [main]
@@ -37,7 +39,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Build
+      - name: Build (gate)
         env:
           # 部署目标的站点绝对地址；换域名时改仓库变量 SITE_URL（Settings → Variables）即可
           NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL || 'http://43.143.16.193' }}
@@ -56,19 +58,32 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
 
-      - name: Upload to server (rsync)
+      - name: Upload source to server (rsync)
         run: |
+          # 只传源码（几百 KB）；.next / node_modules / .env.production 都保留服务器上的
           rsync -az --delete \
-            --exclude '.git' --exclude 'node_modules' --exclude '.env.production' \
+            --exclude '.git' --exclude 'node_modules' --exclude '.next' --exclude '.env.production' \
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes" \
             ./ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
 
-      - name: Install prod deps & restart service
+      - name: Build on server & restart service
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'http://43.143.16.193' }}
         run: |
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' <<'REMOTE'
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" "SITE_URL='$SITE_URL' bash -s" <<'REMOTE'
           set -e
           cd /opt/sam-blog
-          npm ci --omit=dev --no-audit --no-fund --registry=https://registry.npmmirror.com
+          export NEXT_PUBLIC_SITE_URL="$SITE_URL"
+          npm ci --no-audit --no-fund --registry=https://registry.npmmirror.com
+          rm -rf .next.bak
+          if [ -d .next ]; then cp -a .next .next.bak; fi
+          if ! npm run build; then
+            echo "::error::服务器构建失败，恢复旧版本 .next"
+            rm -rf .next
+            if [ -d .next.bak ]; then mv .next.bak .next; fi
+            exit 1
+          fi
+          rm -rf .next.bak
           sudo systemctl restart sam-blog
           for i in 1 2 3 4 5 6 7 8 9 10; do
             if systemctl is-active --quiet sam-blog; then echo "sam-blog active"; break; fi
