@@ -76,14 +76,16 @@ RSS、sitemap 和 robots.txt 的绝对地址来自 `NEXT_PUBLIC_SITE_URL`。本�
 
 线上站点：<http://43.143.16.193>。腾讯云轻量应用服务器，Ubuntu 24.04，2核2G / 40G，试用机（2027-01-16 到期）。
 
-合并到 main 后，GitHub Actions 的 `Deploy` 工作流（`.github/workflows/deploy.yml`）自动上线，约 1 分钟：
+合并到 main 后，GitHub Actions 的 `Deploy` 工作流（`.github/workflows/deploy.yml`）自动上线，约 2 分钟：
 
 ```text
-merge to main  →  Deploy workflow：npm ci + typecheck + build
-               →  rsync 上传到 /opt/sam-blog（保留服务器上的 node_modules 与 .env.production）
-               →  npm ci --omit=dev + systemctl restart sam-blog
+merge to main  →  Deploy workflow：npm ci + typecheck + build（质量门禁）
+               →  rsync 只传源码到 /opt/sam-blog（约几百 KB，保留服务器上的 .next / node_modules / .env.production）
+               →  服务器上 npm ci + npm run build + systemctl restart sam-blog
                →  验证首页 200 与 /feed.xml 的 <link>
 ```
+
+> runner 在境外，到腾讯云上海的上传带宽很小（几十 KB/s），所以不在 runner 上传构建产物，只传源码、在服务器上构建。
 
 ### 上线相关的几个事实
 

@@ -9,7 +9,7 @@ Next.js App Router 的纯静态博客。文章是仓库里的 Markdown（`conten
 - 本地目录：`E:\sam-blog`
 - 远端：`git@github.com:sam-zhang-414/sam-blog.git`（默认分支 `main`）
 - Node：22（`npm run build` 必须在本机可复现）
-- 部署：腾讯云轻量应用服务器 Ubuntu 24.04（`ubuntu@43.143.16.193`，站点目录 `/opt/sam-blog`，systemd 服务 `sam-blog`，监听 80）→ <http://43.143.16.193>。**合并到 main 后 GitHub Actions 的 `Deploy` 工作流自动构建、rsync 上传并重启服务**，约 1 分钟。旧站 <https://samblog.cloudzyro.app> 的 GitHub App 还连着，合并后也会构建，但验收以腾讯云 IP 为准；不要手动上传/改服务器文件
+- 部署：腾讯云轻量应用服务器 Ubuntu 24.04（`ubuntu@43.143.16.193`，站点目录 `/opt/sam-blog`，systemd 服务 `sam-blog`，监听 80）→ <http://43.143.16.193>。**合并到 main 后 GitHub Actions 的 `Deploy` 工作流自动 rsync 源码到服务器、在服务器上 build 并重启服务**，约 2 分钟。旧站 <https://samblog.cloudzyro.app> 的 GitHub App 还连着，合并后也会构建，但验收以腾讯云 IP 为准；不要手动上传/改服务器文件
 
 ## 2. 常用命令
 
@@ -42,7 +42,7 @@ gh run list --workflow deploy.yml        # 看部署记录；gh run view <id> --
    ↓  GitHub Actions 自动跑：CI（typecheck + build）+ AI Review 评论 + Env Guard
 审核（手机 GitHub App / 网页点 Approve，或 gh pr merge）
    ↓  合并到 main（Squash merge）
-部署（GitHub Actions `Deploy` 工作流自动 build → rsync 到 /opt/sam-blog → 重启 sam-blog，约 1 分钟）
+部署（GitHub Actions `Deploy` 工作流：rsync 源码到 /opt/sam-blog → 服务器上 npm ci + build → 重启 sam-blog，约 2 分钟）
    ↓  验证：http://43.143.16.193 与 /feed.xml（<link> 应为 http://43.143.16.193）
 ```
 
