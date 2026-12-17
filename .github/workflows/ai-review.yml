@@ -31,10 +31,10 @@ jobs:
 
       - name: 运行审查
         id: review
-        continue-on-error: true
         env:
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
-          ZHIPU_MODEL: ${{ vars.ZHIPU_MODEL || 'glm-4.6' }}
+          # 付费模型（glm-4.6 / glm-4-plus）账户额度已用尽，接口返回 429/1113，改用免费 glm-4.5-flash；充值后可改回 glm-4.6
+          ZHIPU_MODEL: ${{ vars.ZHIPU_MODEL || 'glm-4.5-flash' }}
           GITHUB_BASE_REF: ${{ github.base_ref }}
         run: node scripts/ai-review.mjs --out review-report.md
 
@@ -58,7 +58,11 @@ jobs:
           fi
 
       - name: 阻断门禁
-        if: steps.review.outputs.verdict == 'block'
+        if: always() && (steps.review.outputs.verdict == 'block' || steps.review.outputs.verdict == 'error')
         run: |
-          echo "::error::AI 审查判定为 BLOCK，请先修掉 blocker 级问题再提交审批"
+          if [ "${{ steps.review.outputs.verdict }}" = "error" ]; then
+            echo "::error::AI 审查未能完成（接口调用失败或返回异常），请检查 ZHIPU_API_KEY 与账户额度后重跑"
+          else
+            echo "::error::AI 审查判定为 BLOCK，请先修掉 blocker 级问题再提交审批"
+          fi
           exit 1

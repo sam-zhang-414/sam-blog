@@ -10,7 +10,7 @@
  *
  * 环境变量：
  *   ZHIPU_API_KEY    必填；缺失时软跳过（退出码 0，不阻塞）
- *   ZHIPU_MODEL      默认 glm-4.6
+ *   ZHIPU_MODEL      默认 glm-4.5-flash
  *   ZHIPU_BASE_URL   默认 https://open.bigmodel.cn/api/paas/v4
  *   GITHUB_BASE_REF  CI 中自动使用 origin/$GITHUB_BASE_REF
  *
@@ -40,7 +40,7 @@ const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 128 
 
 const outFile = resolve(repoRoot, val('out', 'review-report.md'));
 const failOn = val('fail-on', 'block'); // block | major | none
-const model = process.env.ZHIPU_MODEL || 'glm-4.6';
+const model = process.env.ZHIPU_MODEL || 'glm-4.5-flash';
 const baseUrl = (process.env.ZHIPU_BASE_URL || 'https://open.bigmodel.cn/api/paas/v4').replace(/\/$/, '');
 const apiKey = process.env.ZHIPU_API_KEY || '';
 

@@ -24,3 +24,4 @@
 ## 不用报
 
 - 纯格式（缩进、引号、行宽）、JSDoc/注释缺失、命名偏好、`const` vs `let` 之类。
+- **审查流水线自身的运行参数**：`.github/workflows/` 与 `scripts/ai-review.mjs` 里的模型名、超时、`max_tokens`、降级顺序、账户额度等取值。这些是运维侧的配置决策，不在代码正确性范围内，不得据此判 blocker/major；只有把密钥明文写进文件才按上面的 blocker 处理。
