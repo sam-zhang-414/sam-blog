@@ -183,6 +183,38 @@ video {
 }
 
 /* ------------------------------------------------------------------ */
+/* 2.1 阅读进度条                                                      */
+/* ------------------------------------------------------------------ */
+.read-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 2px;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: var(--gradient);
+  box-shadow: 0 0 10px var(--accent-glow);
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .read-progress {
+    animation: read-progress linear both;
+    animation-duration: auto;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes read-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* 3. 布局与页头                                                       */
 /* ------------------------------------------------------------------ */
 .wrap {
@@ -330,22 +362,35 @@ main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
-  margin-top: 26px;
-  color: var(--faint);
+  gap: 8px;
+  margin-top: 28px;
+  color: var(--muted);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
-.hero-meta span + span::before {
-  content: '·';
-  margin-right: 12px;
-  color: var(--line-strong);
+.hero-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  box-shadow: var(--shadow-sm);
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.hero-meta span:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: var(--accent-wash);
+  color: var(--accent-strong);
 }
 
 .hero-meta strong {
-  color: var(--fg);
-  font-weight: 600;
+  color: var(--accent-strong);
+  font-weight: 700;
 }
 
 /* ------------------------------------------------------------------ */
@@ -380,12 +425,13 @@ main {
 }
 
 .post-list {
-  display: block;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
+  display: grid;
+  gap: 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
 }
 
 .post-item {
@@ -394,14 +440,14 @@ main {
   grid-template-columns: 98px 1fr;
   gap: 24px;
   align-items: baseline;
-  padding: 26px 24px;
-  border-top: 1px solid var(--line-soft);
-  transition: background-color var(--dur) var(--ease);
+  padding: 24px 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
   animation: rise 0.5s var(--ease) backwards;
-}
-
-.post-list .post-item:first-child {
-  border-top: 0;
 }
 
 /* hover 时左侧品牌渐变竖条 */
@@ -409,10 +455,10 @@ main {
   content: '';
   position: absolute;
   left: 0;
-  top: 16px;
-  bottom: 16px;
+  top: 18px;
+  bottom: 18px;
   width: 3px;
-  border-radius: var(--r-full);
+  border-radius: 0 var(--r-full) var(--r-full) 0;
   background: var(--gradient);
   opacity: 0;
   transform: scaleY(0.5);
@@ -420,12 +466,19 @@ main {
 }
 
 .post-item:hover {
-  background: var(--accent-wash);
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
+  background: color-mix(in srgb, var(--accent-wash) 55%, var(--card));
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-2px);
 }
 
 .post-item:hover::before {
   opacity: 1;
   transform: scaleY(1);
+}
+
+.post-item:hover .post-date {
+  color: var(--accent);
 }
 
 /* 悬停时右侧箭头提示 */
@@ -697,6 +750,11 @@ main {
   color: color-mix(in srgb, var(--fg) 94%, transparent);
 }
 
+.prose h2,
+.prose h3 {
+  scroll-margin-top: 96px;
+}
+
 .prose > :first-child {
   margin-top: 0;
 }
@@ -924,6 +982,14 @@ main {
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   box-shadow: var(--shadow-sm);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+
+.prose img:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
+  box-shadow: var(--shadow-md);
 }
 
 .prose hr {
@@ -943,6 +1009,19 @@ main {
   border-top: 1px solid var(--line);
   color: var(--faint);
   font-size: 13px;
+}
+
+.site-footer::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: min(220px, 40%);
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: var(--r-full);
+  background: var(--gradient);
+  opacity: 0.85;
 }
 
 .footer-inner {
@@ -1162,6 +1241,10 @@ main {
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
+
+  .read-progress {
+    animation: none;
+  }
 }
 
 @media print {
@@ -1172,6 +1255,7 @@ main {
   }
 
   body::before,
+  .read-progress,
   .site-header,
   .site-footer,
   .post-neighbor,

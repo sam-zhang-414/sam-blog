@@ -15,6 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="zh-CN">
       <body>
+        <div className="read-progress" aria-hidden="true" />
         <header className="site-header">
           <div className="wrap header-inner">
             <Link className="brand" href="/" {...newTabLink}>
