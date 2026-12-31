@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { newTabLink } from '@/lib/links';
+import { BackToTop } from './back-to-top';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main>
           <div className="wrap">{children}</div>
         </main>
+        <BackToTop />
         <footer className="site-footer">
           <div className="wrap footer-inner">
             <span>© {new Date().getFullYear()} Sam</span>

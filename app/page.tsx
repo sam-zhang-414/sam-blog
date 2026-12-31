@@ -1,6 +1,5 @@
-import Link from 'next/link';
-import { newTabLink } from '@/lib/links';
 import { formatDate, getAllPosts, getAllTags } from '@/lib/posts';
+import { HomePostList } from './home-post-list';
 
 export default function HomePage() {
   const posts = getAllPosts();
@@ -30,28 +29,7 @@ export default function HomePage() {
 
       <div className="section-label">全部文章</div>
 
-      <section className="post-list" aria-label="文章列表">
-        {posts.map((post) => (
-          <article className="post-item" key={post.slug}>
-            <div className="post-date">{formatDate(post.date)}</div>
-            <div>
-              <h2>
-                <Link href={`/posts/${post.slug}`} {...newTabLink}>{post.title}</Link>
-              </h2>
-              <p>{post.summary}</p>
-              {post.tags.length > 0 && (
-                <div className="tag-row">
-                  {post.tags.map((tag) => (
-                    <Link className="tag tag-link" href={`/tags/${tag}`} key={tag} {...newTabLink}>
-                      {tag}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          </article>
-        ))}
-      </section>
+      <HomePostList posts={posts} />
     </>
   );
 }
