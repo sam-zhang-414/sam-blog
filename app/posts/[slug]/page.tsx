@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { newTabLink } from '@/lib/links';
-import { formatDate, getAllPosts, getPost, getPostNeighbors } from '@/lib/posts';
+import { formatDate, getAllPosts, getPost, getPostNeighbors, getRelatedPosts } from '@/lib/posts';
+import { buildToc } from '@/lib/toc';
+import { CodeCopy } from './code-copy';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -25,6 +27,8 @@ export default async function PostPage({ params }: Params) {
   const post = getPost(slug);
   if (!post) notFound();
   const { prev, next } = getPostNeighbors(slug);
+  const { html, items: toc } = buildToc(post.html);
+  const related = getRelatedPosts(slug);
 
   return (
     <article>
@@ -46,7 +50,21 @@ export default async function PostPage({ params }: Params) {
         )}
       </header>
 
-      <div className="prose" dangerouslySetInnerHTML={{ __html: post.html }} />
+      {toc.length > 1 && (
+        <nav className="post-toc" aria-label="文章目录">
+          <div className="post-toc-title">目录</div>
+          <ol>
+            {toc.map((item) => (
+              <li key={item.id} className={item.level === 3 ? 'toc-h3' : undefined}>
+                <a href={`#${item.id}`}>{item.text}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+
+      <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
+      <CodeCopy />
 
       <nav className="post-neighbor" aria-label="相邻文章">
         {prev ? (
@@ -66,6 +84,22 @@ export default async function PostPage({ params }: Params) {
           <span />
         )}
       </nav>
+
+      {related.length > 0 && (
+        <section className="related" aria-label="相关文章">
+          <div className="section-label">相关文章</div>
+          <ul className="related-list">
+            {related.map((item) => (
+              <li key={item.slug}>
+                <Link href={`/posts/${item.slug}`} {...newTabLink}>
+                  <span className="related-title">{item.title}</span>
+                  <span className="related-meta">{formatDate(item.date)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <Link className="back-link" href="/" {...newTabLink}>
         ← 返回首页

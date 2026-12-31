@@ -118,6 +118,23 @@ export function getPostNeighbors(slug: string): { prev: PostMeta | null; next: P
   };
 }
 
+export function getRelatedPosts(slug: string, limit = 3): PostMeta[] {
+  const posts = getAllPosts();
+  const current = posts.find((post) => post.slug === slug);
+  if (!current || current.tags.length === 0) return [];
+
+  return posts
+    .filter((post) => post.slug !== slug)
+    .map((post) => ({
+      post,
+      shared: post.tags.filter((tag) => current.tags.includes(tag)).length
+    }))
+    .filter((entry) => entry.shared > 0)
+    .sort((a, b) => b.shared - a.shared || (a.post.date < b.post.date ? 1 : -1))
+    .slice(0, limit)
+    .map((entry) => entry.post);
+}
+
 export type SearchItem = {
   slug: string;
   title: string;
